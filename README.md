@@ -1,143 +1,234 @@
 # colab-qwen4-uncensored
 
-在 Google Colab 部署 OpenUncensored 官方 Qwen4-35B-A3B-Uncensored Q4_K_M，通过私有 SSH 隧道接回 Mac，在 Claude Code 或 OpenAI 兼容工具中使用。
+用私有隧道把 Colab 模型接入 Claude Code。<br />
+Mac 双击启停 · OpenUncensored 官方 Q4_K_M · OpenAI / Anthropic 兼容链路
 
-Run Qwen4 on Colab and connect it to your Mac through a private SSH tunnel.
+[![Model Q4_K_M](https://img.shields.io/badge/Model-Q4__K__M-2563EB?style=flat&logo=huggingface&logoColor=white)](#架构与默认配置)
+[![Tunnel SSH](https://img.shields.io/badge/Tunnel-SSH-0891B2?style=flat&logo=gnubash&logoColor=white)](#架构与默认配置)
+[![Client macOS](https://img.shields.io/badge/Client-macOS-2563EB?style=flat&logo=apple&logoColor=white)](#快速开始)
+[![License MIT](https://img.shields.io/badge/License-MIT-059669?style=flat&logo=opensourceinitiative&logoColor=white)](LICENSE)
 
-## 架构
+[快速开始](#快速开始) · [常用操作](#常用操作) · [踩坑记录](#踩坑记录) · [验证范围](#验证范围) · [English](README.en.md)
 
-Claude Code → 本机 LiteLLM（默认 127.0.0.1:4000）→ 本机 SSH 转发（默认 127.0.0.1:8080）→ Colab llama-server（127.0.0.1:18080）。
+隔离验收的真实终端输出，使用 stub，不分配 GPU：
 
-OpenAI 兼容工具跳过 LiteLLM，连接 http://127.0.0.1:8080/v1。端口被占用时自动顺延，以启动时打印的配置卡片为准。所有接口显式绑定回环地址。
+```text
+Ran 40 tests in 48.037s
 
-## 快速开始（macOS）
+OK
+```
 
-前置：[uv](https://docs.astral.sh/uv/)、Google 账号及可用 Colab GPU 额度。
+## 这个项目解决什么
 
-~~~bash
+| 操作 | 手动拼接 Notebook、SSH 和代理 | 本项目 |
+|---|---|---|
+| 启动 | 分别部署、转发和配置协议 | 双击启动，打印客户端配置卡片 |
+| 检查 | 手动查看服务与模型回复 | 有期限的探活，验证两条回复链路 |
+| 重启 | 手动辨认并停止旧进程 | 按项目校验进程，重启前默认取消 |
+| 释放 | 单独查找远端运行时 | 双击关机，报告释放失败与余额 |
+
+- 适合：Mac 上个人临时使用 Colab GPU 和本地编程工具。
+- 不适合：对外服务、无人值守高可用或自动轮换账号额度。
+
+## 快速开始
+
+- macOS，已安装 Git、Python 3 和 uv。
+- Google 账号与可用 Colab GPU 额度。
+- 使用 Claude Code 时，先安装其 CLI。
+
+[uv 安装说明](https://docs.astral.sh/uv/getting-started/installation/) · [Colab 使用说明](https://research.google.com/colaboratory/faq.html)
+
+### 方式一：交给 AI Agent 配置
+
+复制给能操作本机终端的 Agent：
+
+```text
+帮我配置 https://github.com/guihai24/colab-qwen4-uncensored，先检查 macOS、Git、Python 3、uv 和 PATH。
+阅读 README、setup-mac.sh 与 qwen4-up.sh，再运行安装脚本；浏览器授权由我完成，不读取或展示凭据。
+保留回环绑定、端口顺延和输出/思考上限；先运行隔离测试，不分配真实 GPU 或自动切换账号。
+把双击启动、实际配置卡片、两条链路检查和用完释放运行时的步骤交给我。
+```
+
+### 方式二：手动安装
+
+```bash
 git clone https://github.com/guihai24/colab-qwen4-uncensored.git
 cd colab-qwen4-uncensored
 bash setup-mac.sh
-~~~
+```
 
-安装脚本配置 SSH 并通过 colab usage 触发账号授权。uv 工具目录需要在 PATH 中；如果安装后新终端找不到命令，执行 uv tool update-shell 后重新打开终端。
+脚本安装 Colab CLI、LiteLLM，配置 SSH，并通过 `colab usage` 打开浏览器授权。安装结束会打印「安装完成」。若新终端找不到命令：
 
-- 启动：双击 启动Qwen4.command，或执行 ./qwen4-up.sh。
-- 使用：复制启动时的配置卡片；默认启动命令如下。
-- 关闭：双击 关闭Qwen4.command，或执行 ./qwen4-down.sh。
+```bash
+uv tool update-shell
+```
 
-~~~bash
+重新打开终端，再双击 `启动Qwen4.command`，或执行：
+
+```bash
+./qwen4-up.sh
+```
+
+默认申请 L4，已有 `qwen4` 会话则复用。首次下载主模型与 MTP 文件合计约 36GB，还需编译 llama.cpp；脚本提示约 10–20 分钟，实际时间待 GPU 验收。MTP 默认关闭，同一运行时内可复用缓存。
+
+两项回复检查都通过才返回 0，并打印「Qwen4 部署完成」。失败时仍打印配置卡片供排查，随后返回非零。
+
+> [!IMPORTANT]
+> 保留 Colab 运行时仍消耗 CU。关闭终端、停止隧道或模型进程都不会释放机器；用完双击 `关闭Qwen4.command`。
+
+复制启动时配置卡片中的命令。默认端口下，Claude Code 使用：
+
+```bash
 CLAUDE_CODE_MAX_OUTPUT_TOKENS=8192 MAX_THINKING_TOKENS=4096 ANTHROPIC_BASE_URL=http://127.0.0.1:4000 ANTHROPIC_AUTH_TOKEN=sk-qwen4-local claude --model qwen4-35b-a3b-uncensored
-~~~
+```
 
-默认 L4；如需尝试 A100：
+OpenAI 兼容工具使用以下配置；端口被占用时自动顺延，必须以本次卡片为准：
 
-~~~bash
+```text
+Base URL: http://127.0.0.1:8080/v1
+Model ID: qwen4-35b-a3b-uncensored
+API Key: dummy
+```
+
+## 常用操作
+
+启动并尝试 A100（可用性取决于 Colab）：
+
+```bash
 GPU=A100 ./qwen4-up.sh
-~~~
+```
 
-首次下载主模型与 MTP 文件合计约 36GB，并编译 llama.cpp，可能需要 10–20 分钟。MTP 默认关闭；相同运行时内可复用缓存。实际时间和显存占用取决于设备、下载速度和引擎版本。
+关机并释放运行时，也可双击 `关闭Qwen4.command`：
 
-## 失败、中断与关机
+```bash
+./qwen4-down.sh
+```
 
-部署失败或收到 Ctrl+C / TERM 后，清理本项目的本地隧道和 LiteLLM，并返回非零。
+查询余额；需要直接释放时使用官方命令：
 
-- 本次新建会话、终端可交互：询问「保留机器重试 / 立即释放」，默认保留，缓存仍在机器上。
-- 复用已有会话：只警告，不提供释放选项，以免影响同一运行时的其他任务。
-- stdin 不是 TTY：不自动释放；打印计费警告和释放命令后返回非零。
-- 模型或 Claude Code 链路检查失败：仍打印配置卡片供排查，最终返回非零。
-- 释放请求失败：明确报错，不显示已关机。
-
-**保留机器会继续消耗 CU。关闭窗口、停止本地隧道、模型进程退出，都不会释放 Colab 运行时。** 用完请执行：
-
-~~~bash
+```bash
+colab usage
 colab stop -s qwen4
 colab usage
-~~~
+```
 
-SSH 建立后轮询模型 /health；LiteLLM 启动后轮询 /health/liveliness。本地每项就绪轮询最多 120 秒；Notebook 中模型冷加载单独允许 600 秒，生成测试请求最多 120 秒，均有连接超时。长时间下载和编译允许持续执行，可用 Ctrl+C 取消。
+查看本地日志：
 
-## 重复启动和状态
+```bash
+tail -n 50 ssh.log litellm.log
+```
 
-部署成功后再次启动，如果发现本项目 SSH 或 LiteLLM 仍在运行，会先警告现有任务可能被中断，并询问是否重启，默认取消。拒绝、直接回车或非交互启动均保留现有连接和状态；只有明确确认后才清理并重新部署。状态文件缺失时也按本项目绝对路径检测运行进程。
+## 架构与默认配置
 
-.qwen4-up.lock 原子锁及持久 .qwen4-lock.guard 元数据互斥防止本目录内重复启动及启停竞争。正常、失败和可捕获的中断都会释放锁。SIGKILL 或断电留下的锁会明确提示，不会强行抢占。
+```mermaid
+flowchart LR
+    CC["Claude Code"] -->|Anthropic| L["LiteLLM · Mac 4000"]
+    O["OpenAI 兼容工具"] -->|OpenAI| T["SSH · Mac 8080"]
+    L -->|OpenAI| T
+    T -->|私有隧道| M["llama-server · Colab 18080"]
+```
 
-确认没有启动进程后，可以清理已失效的锁：
+| 配置 | 默认值 |
+|---|---|
+| 模型 / 量化 | Qwen4-35B-A3B-Uncensored / 官方 Q4_K_M |
+| 本地 / 远端监听 | 全部绑定 `127.0.0.1` |
+| 本地端口 | 模型 8080、LiteLLM 4000，占用时递增 |
+| 远端模型端口 | 18080 |
+| 上下文 / 服务端思考预算 | 65536 / 4096 tokens |
+| 客户端输出 / 思考上限 | 8192 / 4096 tokens |
+| 就绪期限 | Notebook 冷加载 600 秒；本地每项探活 120 秒 |
 
-~~~bash
+启动测试关闭思考，使用 512 tokens，连接与请求均设超时。解析会拼接 text 块；纯 thinking 或空正文判失败。
+
+## 失败、重启与账号
+
+- 新建会话部署失败或中断：终端可交互时询问保留或释放，默认保留。
+- 复用会话失败：只警告；非交互失败：保留机器，打印释放命令并非零退出。
+- 再次启动检测到本项目连接：明确确认才重启，回车或非交互默认取消。
+- 余额低于 20 CU：询问是否继续；无法解析余额时提示并继续。
+
+<details>
+<summary>状态管理、残留锁与手动换账号</summary>
+
+`.qwen4-up.lock` 和持久 `.qwen4-lock.guard` 防止本目录内并发启停。正常、异常及可捕获中断会释放锁；SIGKILL 或断电的残留锁不会被强行抢占。
+
+确认启动进程已结束后，可恢复失效锁；命令拒绝移除仍由存活进程持有的锁：
+
+```bash
 python3 scripts/qwen4_runtime.py unlock-stale
-~~~
+```
 
-该命令拒绝移除仍由存活进程持有的锁。.qwen4-state 记录会话来源、实际端口、SSH/LiteLLM PID 和进程启动时间；清理校验本项目绝对路径及进程身份，避免误杀同名项目。状态缺失时仅按本项目绝对路径兜底。锁和状态不进入版本管理。
+`.qwen4-state` 保存会话来源、实际端口、PID 和进程启动时间。清理按项目绝对路径与进程身份校验；状态缺失时仍只匹配本项目路径。状态、锁、日志和 runtime 配置均被 Git 忽略。
 
-不同目录的副本仍使用同一个远端会话名 qwen4；不要同时用多个副本操作同一账号的该会话。
+不同目录的副本共用远端会话名 `qwen4`，不要同时操作同一账号的该会话。
 
-## 余额预警与手动换账号
+非交互低余额默认取消。确实需要继续时，可显式设置：
 
-开机前读取 colab usage。余额低于 20 CU 时提醒，并询问是否继续；解析失败只提醒，不阻塞。
-
-非交互环境遇到低余额默认取消。明确确认继续时可以使用：
-
-~~~bash
+```bash
 QWEN4_CONTINUE_LOW_BALANCE=1 ./qwen4-up.sh
-~~~
+```
 
-个人临时使用需要切换另一个账号时：
+个人临时切换账号：先结束当前任务并释放运行时，再登出，随后在浏览器授权时选择另一个账号：
 
-1. 确认当前账号的任务已结束，执行 colab stop -s qwen4，并检查 colab usage。
-2. 执行 colab logout 清除当前 CLI 授权缓存。登出本身不会停止运行时。
-3. 执行 colab usage，在浏览器重新授权并手动选择另一个账号。
-4. 重新启动项目。
+```bash
+colab stop -s qwen4
+colab usage
+colab logout
+colab usage
+```
 
-不预存多账号凭据，不自动轮换，不池化额度。不要程序化轮换账号、转售或共享额度。
+登出不会停止运行时。不预存多账号凭据、不自动轮换、不池化额度。
 
-## 版本与验证范围
+</details>
 
-本机检查基线及安装下限：
+## 踩坑记录
 
-| 组件 | 下限 | 本地检查范围 |
-|---|---|---|
-| google-colab-cli | 0.8.1 | exec 参数、usage 输出、logout 行为的接口检查 |
-| LiteLLM | 1.113.3 | 配置校验、OpenAI → Anthropic 回复转换 |
+| 问题 | 处理方式 |
+|---|---|
+| 8080 冲突 | Colab 系统 node 可能占用 8080，远端模型用 18080；Mac 默认转发到 8080。 |
+| UD 量化显存溢出 | UD-Q4_K_XL 曾在 L4 溢出，改用官方 Q4_K_M；64K 上下文仍可能紧张，保留 `--fit`。 |
+| Responses API 报错 | 曾出现 `400 item['content'] is not an array`；保留 Chat Completions 翻译配置。 |
+| effort 取值 | 研发在当前链路验证了 low / high / xhigh；`/effort medium` 报错，升级后需复验。 |
+| 输出与思考预算 | 保留启动命令的 8192 / 4096 上限；正文为空时检查 reasoning 是否耗尽预算。 |
+| 冷加载与计费 | 冷加载允许 600 秒；保留运行时可复用缓存，但仍消耗 CU。 |
 
-安装使用 >= 下限，可能获得更新版本；此表不代表所有更新版本或真实 GPU 链路均已通过验收。
+最常见的三步排障：先按卡片核对端口，再查看本地日志，最后确认 CU 和远端服务状态。Responses API 的绕行配置在 [litellm-qwen4.yaml](litellm-qwen4.yaml) 中。
 
-**TODO：尚未确认经过真实 GPU 验收的 llama.cpp commit 和模型 revision，不能宣称已经固定到已验证版本。** 默认仍使用上游当前版本，并在 Notebook 打印提醒。拿到验收过的 40 位 SHA 后，可显式指定：
+## 验证范围
 
-~~~bash
-QWEN4_LLAMA_COMMIT=<40位commit> QWEN4_MODEL_REVISION=<40位revision> ./qwen4-up.sh
-~~~
-
-启动脚本将这两个值传入远端 Notebook。引擎 checkout 到指定 commit，构建缓存按 commit 检查；模型 snapshot_download 使用指定 revision。浏览器运行 Notebook 时也可以直接设置对应配置变量。
-
-## 隔离验收
-
-~~~bash
+```bash
 python3 -m unittest discover -s tests -v
-~~~
+```
 
-测试执行真实项目脚本，替换 colab/ssh/curl/litellm；使用虚拟时间覆盖慢启动和超时，用临时目录及 PTY 检查交互。不会分配真实 GPU、登录、登出或安装软件。进程归属测试需要本机允许 ps，以及停止测试自己创建的进程。
+40 项隔离测试通过，覆盖失败与中断、就绪超时、端口顺延、重复启动、进程归属、余额预警、正文解析和 Notebook 历史回滚。测试替换 colab/ssh/curl/litellm，使用临时目录、PTY 与虚拟时间；需要允许 `ps` 及停止测试自建进程。
 
-验收记录见 [docs/validation.md](docs/validation.md)。真实 L4/A100 显存、推理性能、流式回复、工具调用往返尚未验证。
+本机检查基线与安装下限为 `google-colab-cli>=0.8.1`、`litellm[proxy]>=1.113.3`。安装可能获得更新版本，不能据此认定所有版本兼容。尚无 GitHub CI 徽章或真实 GPU 性能承诺。
 
-## 踩坑记录与 Claude Code 配置
+> [!NOTE]
+> TODO：固定经过 GPU 验收的 llama.cpp commit 和模型 revision；完成真实 L4/A100 启停、显存、流式回复与工具调用验收。目前默认使用上游当前版本。
 
-1. **Colab 的 8080 端口冲突。** 系统 node 服务可能已占用运行时的 8080；模型服务使用 18080，通过 SSH 转发回 Mac 默认 8080，不能把两端端口混为一谈。
-2. **UD 量化版的显存问题。** UD-Q4_K_XL 曾在 L4 上显存溢出，默认采用 OpenUncensored 官方 Q4_K_M。64K 上下文仍可能紧张，保留 --fit 自动调整，不要据文件体积判断一定能完全放入显存。
-3. **LiteLLM Responses API 的兼容性问题。** 此链路曾在工具结果回传时遇到 400 item['content'] is not an array。保留 use_chat_completions_url_for_anthropic_messages: true，使用 Chat Completions 翻译路径。
-4. **effort 取值限制。** 研发反馈当前模型链路已验证 low / high / xhigh 可用，/effort medium 会报错。使用这些已验证值；这是当前模型和引擎组合的限制，不代表所有 LiteLLM 或 llama.cpp 版本。升级后需重新确认。
-5. **输出和思考预算。** 使用配置卡片中的 CLAUDE_CODE_MAX_OUTPUT_TOKENS=8192 和 MAX_THINKING_TOKENS=4096，避免沿用过大的客户端预算。启动前缀只对本次 Claude Code 进程生效；服务端同时保留 4096 思考预算。模型正文为空时应检查 reasoning 是否耗尽输出预算。
-6. **冷加载和闲置计费。** Notebook 给模型加载 600 秒，本地连接检查仍为 120 秒。保留运行时可重试复用缓存，但仍消耗 CU，关闭终端不会释放机器。
+<details>
+<summary>指定版本与 Notebook 配置</summary>
 
-## 模型、成本和使用说明
+拿到验收过的 40 位 SHA 后，替换示例占位符；不要直接复制尖括号值执行：
 
-- 模型：[OpenUncensored/Qwen4-35B-A3B-Uncensored](https://huggingface.co/OpenUncensored/Qwen4-35B-A3B-Uncensored)。
-- 推理引擎：[llama.cpp](https://github.com/ggml-org/llama.cpp)。
-- 默认上下文 65536，思考预算 4096；64K 在 L4 上显存可能紧张，--fit 自动调整放置，实际性能需验证。
-- CU 按运行时使用情况消耗，闲置也可能计费。费用、账号权益及余额以 Colab 实际显示为准。
-- 仅供个人自用，遵守 [Colab 服务条款](https://research.google.com/colaboratory/faq.html)，不要对外提供服务或共享额度。
+```bash
+QWEN4_LLAMA_COMMIT='<40位commit>' QWEN4_MODEL_REVISION='<40位revision>' ./qwen4-up.sh
+```
 
-## License
+脚本把值传入 Notebook：引擎 checkout 指定 commit，构建缓存按 commit 校验；模型 `snapshot_download` 指定 revision。直接运行 Notebook 时可设置对应配置变量；`chat()` 失败或空回复会回滚本轮用户消息，`reset()` 清空历史。
 
-MIT（脚本与配置）。模型与推理引擎遵循各自许可证。
+</details>
+
+## 文档与许可
+
+| 目标 | 入口 |
+|---|---|
+| 查看逐项模拟结果与未验收范围 | [验收记录](docs/validation.md) |
+| 直接在 Colab 运行 | [Notebook](https://colab.research.google.com/github/guihai24/colab-qwen4-uncensored/blob/main/Qwen4-35B-A3B-Colab.ipynb) |
+| 提交改进与报告问题 | [贡献说明](CONTRIBUTING.md) · [Issues](https://github.com/guihai24/colab-qwen4-uncensored/issues) |
+| 了解凭据与漏洞报告边界 | [安全说明](SECURITY.md) |
+
+脚本与配置采用 [MIT](LICENSE)。[模型](https://huggingface.co/OpenUncensored/Qwen4-35B-A3B-Uncensored) 和 [llama.cpp](https://github.com/ggml-org/llama.cpp) 遵循各自许可证。仅供个人自用；费用、账号权益和余额以 Colab 显示为准，遵守 [Colab 使用条款与限制](https://research.google.com/colaboratory/faq.html)，不要对外提供服务或共享额度。
+
+<!-- AI-CONTEXT: macOS CLI deployment; entry=setup-mac.sh,qwen4-up.sh,qwen4-down.sh; test=python3 -m unittest discover -s tests -v; remote=Qwen4-35B-A3B-Colab.ipynb; no real GPU validation; see AGENTS.md. -->
