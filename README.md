@@ -1,34 +1,44 @@
 # colab-qwen4-uncensored
 
-用私有隧道把 Colab 模型接入 Claude Code。<br />
-Mac 双击启停 · OpenUncensored 官方 Q4_K_M · OpenAI / Anthropic 兼容链路
+把订阅额度变成去拒答开发助手。<br />
+用 Google AI Pro 附带的 Colab GPU 额度，在 Claude Code 里运行 Uncensored 模型。
 
-[![Model Q4_K_M](https://img.shields.io/badge/Model-Q4__K__M-2563EB?style=flat&logo=huggingface&logoColor=white)](#架构与默认配置)
-[![Tunnel SSH](https://img.shields.io/badge/Tunnel-SSH-0891B2?style=flat&logo=gnubash&logoColor=white)](#架构与默认配置)
-[![Client macOS](https://img.shields.io/badge/Client-macOS-2563EB?style=flat&logo=apple&logoColor=white)](#快速开始)
+[![Model Uncensored](https://img.shields.io/badge/Model-Uncensored-2563EB?style=flat&logo=huggingface&logoColor=white)](#为什么选-uncensored-模型)
+[![Credits Colab](https://img.shields.io/badge/Credits-Colab-0891B2?style=flat&logo=googlecolab&logoColor=white)](#把-google-订阅里的-colab-额度用起来)
+[![Client Claude Code](https://img.shields.io/badge/Client-Claude_Code-2563EB?style=flat&logo=anthropic&logoColor=white)](#快速开始)
 [![License MIT](https://img.shields.io/badge/License-MIT-059669?style=flat&logo=opensourceinitiative&logoColor=white)](LICENSE)
 
-[快速开始](#快速开始) · [常用操作](#常用操作) · [踩坑记录](#踩坑记录) · [验证范围](#验证范围) · [English](README.en.md)
+[适合谁](#适合谁) · [快速开始](#快速开始) · [常用操作](#常用操作) · [踩坑记录](#踩坑记录) · [English](README.en.md)
 
-隔离验收的真实终端输出，使用 stub，不分配 GPU：
+![Qwen4 启动配置卡片截图：模型与 Claude Code 链路检查完成，显示启动命令与 OpenAI 配置；隔离模拟](docs/assets/qwen4-startup.jpg)
 
-```text
-Ran 40 tests in 48.037s
+*启动输出效果图：实际启动脚本的配置卡片，经本地页面呈现后截图；外部服务使用 stub，未分配 GPU。真实推理效果待实机验收。*
 
-OK
-```
+## 把 Google 订阅里的 Colab 额度用起来
 
-## 这个项目解决什么
+你已经订阅 Google AI Pro，可能每天都在用 Gemini，却还没有把附带的 Colab 计算额度用于开发。Google [当前套餐说明](https://one.google.com/about/google-ai-plans/)列出 AI Pro 每月 200 CU，可用于 Colab GPU 运行时；具体权益与可用余额以你的地区、套餐和账号为准。
 
-| 操作 | 手动拼接 Notebook、SSH 和代理 | 本项目 |
+想用这部分算力跑自己的模型，通常还要自己完成下载、编译、服务启动、SSH 转发和客户端配置。这个项目把这些步骤接成一套 Mac 双击启停的流程：**GPU 在 Colab，开发仍在你熟悉的 Claude Code 里。** 不要求 Mac 本地容纳完整模型，也不需要单独购买显卡。
+
+额度会随运行时使用而消耗，GPU 类型和可用性由 Colab 决定。启动前检查余额，用完释放机器，让这部分已有算力用于实际开发任务。
+
+## 为什么选 Uncensored 模型
+
+有些代码或产品需求会接触安全测试、敏感词、成人题材等内容。即使任务本身是开发和测试，常规模型也可能直接拒答或中断协作，导致你反复解释背景、改写提示词，仍拿不到可继续迭代的结果。
+
+这里选择 [OpenUncensored/Qwen4-35B-A3B-Uncensored](https://huggingface.co/OpenUncensored/Qwen4-35B-A3B-Uncensored)，即常说的 **免审核 / 去拒答版本**。作者对原始 Qwen4 做了拒答方向消融，目标是减少拒答倾向，让这类需求更容易进入实际的代码、原型和测试迭代。项目把它接入 Claude Code，也提供 OpenAI 兼容接口供其他开发工具使用。
+
+“去拒答”描述的是模型权重的改造。它仍可能拒答、答错，生成的代码仍需测试；作者尚未测量四位量化后的拒答率。本项目使用官方 Q4_K_M，不能把作者原始权重的结果当作这条 Colab 链路的实测表现。
+
+## 适合谁
+
+| 你是谁 | 常见卡点 | 这个项目提供什么 |
 |---|---|---|
-| 启动 | 分别部署、转发和配置协议 | 双击启动，打印客户端配置卡片 |
-| 检查 | 手动查看服务与模型回复 | 有期限的探活，验证两条回复链路 |
-| 重启 | 手动辨认并停止旧进程 | 按项目校验进程，重启前默认取消 |
-| 释放 | 单独查找远端运行时 | 双击关机，报告释放失败与余额 |
+| 已订阅 Google AI Pro 的独立开发者 | Colab 额度闲置，Mac 难以本地运行完整模型 | 用已有 CU 跑模型，继续在本地工具里开发 |
+| 安全研究与测试工具开发者 | 自有或获授权环境的漏洞复现、攻击输入测试被模型拒答 | 用去拒答模型协作编写测试代码，再自行验证 |
+| 审核、风控或敏感题材产品开发者 | 边界语料、敏感词回归、成人题材原型需求难以展开 | 用自己的模型完成产品原型和测试迭代 |
 
-- 适合：Mac 上个人临时使用 Colab GPU 和本地编程工具。
-- 不适合：对外服务、无人值守高可用或自动轮换账号额度。
+已有其他来源的 Colab CU 也可使用。当前定位是个人开发与实验；需要生产级稳定性和托管服务的团队，应先完成实机评估。
 
 ## 快速开始
 
@@ -121,11 +131,11 @@ tail -n 50 ssh.log litellm.log
 ## 架构与默认配置
 
 ```mermaid
-flowchart LR
-    CC["Claude Code"] -->|Anthropic| L["LiteLLM · Mac 4000"]
-    O["OpenAI 兼容工具"] -->|OpenAI| T["SSH · Mac 8080"]
+flowchart TD
+    CC["Claude Code"] -->|Anthropic| L["Mac LiteLLM 4000"]
+    O["OpenAI 兼容工具"] -->|OpenAI| T["Mac SSH 8080"]
     L -->|OpenAI| T
-    T -->|私有隧道| M["llama-server · Colab 18080"]
+    T -->|私有隧道| M["Colab 模型 18080"]
 ```
 
 | 配置 | 默认值 |

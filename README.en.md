@@ -1,36 +1,44 @@
 # colab-qwen4-uncensored
 
-Connect a Colab model to Claude Code through a private tunnel.<br />
-Double-click on Mac · Official OpenUncensored Q4_K_M · OpenAI / Anthropic compatibility
+Turn subscription credits into an Uncensored development assistant.<br />
+Run an Uncensored model in Claude Code using the Colab GPU credits included with Google AI Pro.
 
-[![Model Q4_K_M](https://img.shields.io/badge/Model-Q4__K__M-2563EB?style=flat&logo=huggingface&logoColor=white)](#architecture-and-defaults)
-[![Tunnel SSH](https://img.shields.io/badge/Tunnel-SSH-0891B2?style=flat&logo=gnubash&logoColor=white)](#architecture-and-defaults)
-[![Client macOS](https://img.shields.io/badge/Client-macOS-2563EB?style=flat&logo=apple&logoColor=white)](#quickstart)
+[![Model Uncensored](https://img.shields.io/badge/Model-Uncensored-2563EB?style=flat&logo=huggingface&logoColor=white)](#why-an-uncensored-model)
+[![Credits Colab](https://img.shields.io/badge/Credits-Colab-0891B2?style=flat&logo=googlecolab&logoColor=white)](#put-your-google-subscriptions-colab-credits-to-work)
+[![Client Claude Code](https://img.shields.io/badge/Client-Claude_Code-2563EB?style=flat&logo=anthropic&logoColor=white)](#quickstart)
 [![License MIT](https://img.shields.io/badge/License-MIT-059669?style=flat&logo=opensourceinitiative&logoColor=white)](LICENSE)
 
-[Quickstart](#quickstart) · [Common operations](#common-operations) · [Known pitfalls](#known-pitfalls) · [Validation scope](#validation-scope) · [中文](README.md)
+[Who it is for](#who-it-is-for) · [Quickstart](#quickstart) · [Common operations](#common-operations) · [Known pitfalls](#known-pitfalls) · [中文](README.md)
 
-Actual isolated test output. External services are stubbed; no GPU is allocated:
+![Qwen4 startup configuration screenshot, Chinese UI: model and Claude Code response checks plus client settings; isolated simulation](docs/assets/qwen4-startup.jpg)
 
-```text
-Ran 40 tests in 48.037s
+*Startup output preview: the actual script's configuration card, presented on a local page and captured as a screenshot. External services are stubbed; no GPU was allocated. Real inference awaits hardware validation.*
 
-OK
-```
+## Put your Google subscription's Colab credits to work
 
-## What it handles
+You may already use Gemini through Google AI Pro without using the Colab compute credits that come with it. Google's [current plan page](https://one.google.com/about/google-ai-plans/) lists 200 CU per month for AI Pro, usable on Colab GPU runtimes. Actual benefits and balance depend on your region, plan and account.
 
-| Operation | Manual Notebook, SSH and proxy setup | This project |
+Running your own model with those credits usually means managing downloads, compilation, model serving, SSH forwarding and client settings. This project connects those steps into a Mac double-click workflow: **the GPU runs in Colab; development stays in Claude Code.** Your Mac does not need to hold the full model, and you do not need to buy a separate GPU.
+
+Runtimes consume credits, and Colab determines GPU availability and types. Check your balance before starting and release the runtime afterward, so existing compute credits serve actual development work.
+
+## Why an Uncensored model
+
+Some development tasks involve security testing, sensitive vocabulary or adult themes. Even when the task is building or testing software, a conventional model may refuse or interrupt the collaboration. Repeatedly explaining context or rewriting prompts can leave you without an answer you can iterate on.
+
+This project uses [OpenUncensored/Qwen4-35B-A3B-Uncensored](https://huggingface.co/OpenUncensored/Qwen4-35B-A3B-Uncensored), a refusal-reduced variant. Its author applies directional ablation to the original Qwen4 weights to reduce refusal tendencies. The aim is to make these requirements easier to discuss and turn into code, prototypes and tests. The project connects it to Claude Code and provides an OpenAI-compatible interface for other development tools.
+
+Uncensored describes a change to model weights. The model can still refuse or produce incorrect answers, and generated code needs testing. The author has not measured refusal rates after four-bit quantization. This project uses official Q4_K_M; results for the original weights are not measurements of this Colab chain.
+
+## Who it is for
+
+| You are | Common friction | What this project provides |
 |---|---|---|
-| Start | Deploy, forward ports and translate protocols separately | Double-click and copy the configuration card |
-| Check | Inspect services and responses manually | Bounded readiness checks and two response checks |
-| Restart | Identify and stop old processes yourself | Project-scoped process checks; cancel by default |
-| Release | Locate the remote runtime separately | Double-click; report release failures and balance |
+| An independent developer with Google AI Pro | Idle Colab credits; the full model is difficult to run on your Mac | Use existing CU to run the model from local coding tools |
+| A security researcher or test-tool developer | Refusals during vulnerability reproduction or attack-input testing in owned or authorized environments | Collaborate on test code with a refusal-reduced model, then validate it yourself |
+| A moderation, risk-control or sensitive-theme product developer | Edge-case datasets, sensitive-word regression tests or adult-theme prototypes are difficult to discuss | Build prototypes and test workflows with your own model |
 
-- Fits personal, temporary Colab GPU use from Mac coding tools.
-- Unsuitable for public hosting or automatic quota rotation.
-
-This setup does not provide unattended high availability.
+Other sources of Colab CU also work. The current scope is personal development and experimentation; teams requiring production stability or a managed service should evaluate the real hardware chain first.
 
 ## Quickstart
 
@@ -123,11 +131,11 @@ tail -n 50 ssh.log litellm.log
 ## Architecture and defaults
 
 ```mermaid
-flowchart LR
-    CC["Claude Code"] -->|Anthropic| L["LiteLLM · Mac 4000"]
-    O["OpenAI tools"] -->|OpenAI| T["SSH · Mac 8080"]
+flowchart TD
+    CC["Claude Code"] -->|Anthropic| L["Mac LiteLLM 4000"]
+    O["OpenAI tools"] -->|OpenAI| T["Mac SSH 8080"]
     L -->|OpenAI| T
-    T -->|Private tunnel| M["llama-server · Colab 18080"]
+    T -->|Private tunnel| M["Colab model 18080"]
 ```
 
 | Setting | Default |
