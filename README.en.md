@@ -8,11 +8,14 @@ Run an Uncensored model in Claude Code using the Colab GPU credits included with
 [![Client Claude Code](https://img.shields.io/badge/Client-Claude_Code-2563EB?style=flat&logo=anthropic&logoColor=white)](#quickstart)
 [![License MIT](https://img.shields.io/badge/License-MIT-059669?style=flat&logo=opensourceinitiative&logoColor=white)](LICENSE)
 
-[Who it is for](#who-it-is-for) · [Quickstart](#quickstart) · [Common operations](#common-operations) · [Known pitfalls](#known-pitfalls) · [中文](README.md)
+[Who it is for](#who-it-is-for) · [Quickstart](#quickstart) · [Common operations](#common-operations) · [Known pitfalls](#known-pitfalls) · [Use boundaries and disclaimer](#use-boundaries-and-disclaimer) · [中文](README.md)
 
 ![Qwen4 startup configuration screenshot, Chinese UI: model and Claude Code response checks plus client settings; isolated simulation](docs/assets/qwen4-startup.jpg)
 
 *Startup output preview: the actual script's configuration card, presented on a local page and captured as a screenshot. External services are stubbed; no GPU was allocated. Real inference awaits hardware validation.*
+
+> [!IMPORTANT]
+> This project is for lawful personal development and research. Do not abuse Google resources or use it for unlawful activities. Read the [use boundaries and disclaimer](#use-boundaries-and-disclaimer) before use.
 
 ## Put your Google subscription's Colab credits to work
 
@@ -24,7 +27,7 @@ Runtimes consume credits, and Colab determines GPU availability and types. Check
 
 ## Why an Uncensored model
 
-Some development tasks involve security testing, sensitive vocabulary or adult themes. Even when the task is building or testing software, a conventional model may refuse or interrupt the collaboration. Repeatedly explaining context or rewriting prompts can leave you without an answer you can iterate on.
+Some development tasks involve security testing, sensitive-word tests and business edge cases. Even when the task is building or testing software, a conventional model may refuse or interrupt the collaboration. Repeatedly explaining context or rewriting prompts can leave you without an answer you can iterate on.
 
 This project uses [OpenUncensored/Qwen4-35B-A3B-Uncensored](https://huggingface.co/OpenUncensored/Qwen4-35B-A3B-Uncensored), a refusal-reduced variant. Its author applies directional ablation to the original Qwen4 weights to reduce refusal tendencies. The aim is to make these requirements easier to discuss and turn into code, prototypes and tests. The project connects it to Claude Code and provides an OpenAI-compatible interface for other development tools.
 
@@ -36,7 +39,7 @@ Uncensored describes a change to model weights. The model can still refuse or pr
 |---|---|---|
 | An independent developer with Google AI Pro | Idle Colab credits; the full model is difficult to run on your Mac | Use existing CU to run the model from local coding tools |
 | A security researcher or test-tool developer | Refusals during vulnerability reproduction or attack-input testing in owned or authorized environments | Collaborate on test code with a refusal-reduced model, then validate it yourself |
-| A moderation, risk-control or sensitive-theme product developer | Edge-case datasets, sensitive-word regression tests or adult-theme prototypes are difficult to discuss | Build prototypes and test workflows with your own model |
+| A moderation, risk-control or business test-tool developer | Edge-case datasets, sensitive-word regression tests or business boundary cases are difficult to discuss | Build prototypes and test workflows with your own model |
 
 Other sources of Colab CU also work. The current scope is personal development and experimentation; teams requiring production stability or a managed service should evaluate the real hardware chain first.
 
@@ -180,7 +183,7 @@ Noninteractive low-balance startup cancels by default. To explicitly continue:
 QWEN4_CONTINUE_LOW_BALANCE=1 ./qwen4-up.sh
 ```
 
-For temporary personal account switching, finish current work and release the runtime before logging out. Select the other account during browser authorization:
+Temporary personal switching is limited to accounts you lawfully hold and must comply with platform rules; do not use it to evade quota or abuse-prevention limits. Finish current work and release the runtime before logging out. Select the other account during browser authorization:
 
 ```bash
 colab stop -s qwen4
@@ -231,6 +234,20 @@ QWEN4_LLAMA_COMMIT='<40-character-commit>' QWEN4_MODEL_REVISION='<40-character-r
 The script forwards the values to the Notebook. The engine checks out the commit and verifies build cache identity; model `snapshot_download` uses the revision. When running the Notebook directly, set its configuration variables. Failed or empty `chat()` replies roll back the current user message; `reset()` clears history.
 
 </details>
+
+## Use boundaries and disclaimer
+
+**Lawful use.** This project is intended for lawful personal software development, learning and research. Uncensored describes the model's refusal-reduced characteristics; it does not authorize unlawful use or guarantee lawful, safe or accurate output. Security testing must stay within systems you own or an explicitly authorized scope.
+
+**No resource abuse.** Do not abuse Google resources through bulk account registration, false identities, automated account rotation, pooled/resold/shared credits, or evasion of quota, billing or abuse-prevention limits. Included or promotional CU are not unlimited usage rights. Google's actual account, region, plan, GPU availability and usage rules apply.
+
+**No unlawful activities.** Do not use this project for unauthorized intrusion, malicious attacks, malware abuse, fraud, information theft, privacy or intellectual-property violations, or creating and distributing other unlawful content. Follow the laws applicable where you are and where your activities take place, as well as third-party service terms.
+
+**User responsibilities.** Verify account authorization and the source of input data, review generated content, and bear the responsibilities legally attributable to your deployment, public-service operation, resource consumption and other actions. Closing local connections does not release a Colab runtime. Actively assess and manage ongoing billing, account restrictions, data and output risks.
+
+**Independent project and liability limits.** This is an unofficial integration tool. References to Google, Colab, Qwen or OpenUncensored do not imply third-party authorization, recommendation or endorsement. To the extent permitted by applicable law, the software is provided “as is” under the [MIT license](LICENSE), without warranties of availability, fitness or output correctness. Liability is determined by applicable law and the license; legally non-excludable liability is not excluded.
+
+This statement does not replace [Google's terms](https://policies.google.com/terms), [Colab's terms and restriction guidance](https://research.google.com/colaboratory/faq.html), or model/engine licenses, and does not modify this project's MIT software license. It states usage boundaries and is not legal advice. Its legal effect depends on applicable law and the specific facts.
 
 ## Documentation and license
 
