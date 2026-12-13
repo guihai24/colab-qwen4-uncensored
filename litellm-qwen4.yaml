@@ -1,0 +1,27 @@
+# Claude Code (Anthropic 协议) -> LiteLLM 翻译 -> Colab 里的 llama-server (OpenAI 协议)
+# 前提: SSH 隧道已把 Colab 的 18080 转发到本机 127.0.0.1:8080
+# 启动: litellm --config litellm-qwen4.yaml --host 127.0.0.1 --port 4000
+model_list:
+  - model_name: qwen4-35b-a3b-uncensored
+    litellm_params:
+      model: openai/qwen4-35b-a3b-uncensored
+      api_base: http://127.0.0.1:8080/v1
+      api_key: dummy
+    model_info:
+      max_input_tokens: 49152
+      max_output_tokens: 8192
+  # Claude Code 内部会按 sonnet/haiku/opus 名字请求, 全部映射到同一个模型
+  - model_name: claude-*
+    litellm_params:
+      model: openai/qwen4-35b-a3b-uncensored
+      api_base: http://127.0.0.1:8080/v1
+      api_key: dummy
+    model_info:
+      max_input_tokens: 49152
+      max_output_tokens: 8192
+litellm_settings:
+  use_chat_completions_url_for_anthropic_messages: true
+  drop_params: true
+  request_timeout: 1800
+general_settings:
+  master_key: sk-qwen4-local
